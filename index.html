@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#190711">
+  <title>Ular Tangga Ekstrem • JKT48</title>
+  <style>
+    :root{color-scheme:dark;--rose:#fb7185;--pink:#e11d48;--panel:#1b111bd9;--line:#ffffff26;--gold:#fbbf24}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#4c0519 0,#09090b 68%);color:#fff;font:15px system-ui,-apple-system,Segoe UI,sans-serif;display:flex;justify-content:center;padding:20px}
+    button,input,select{font:inherit}button{cursor:pointer;color:inherit;border:0;border-radius:12px;padding:11px 16px;font-weight:800;background:linear-gradient(120deg,#e11d48,#be185d)}button:disabled{opacity:.45;cursor:not-allowed}.app{width:min(100%,760px)}header{text-align:center;margin:10px 0 20px}h1{font-size:clamp(24px,6vw,40px);margin:0;color:#ffe4e6}header p{color:#fda4af;margin:7px 0}.panel{background:var(--panel);border:1px solid #fb718577;border-radius:20px;padding:18px;box-shadow:0 12px 50px #0008;backdrop-filter:blur(8px)}.setup{display:grid;gap:14px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}label{display:grid;gap:6px;flex:1;min-width:130px;color:#fecdd3;font-size:13px;font-weight:700}input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#09090bcc;color:white}.game{display:none;gap:14px}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px}.toolbar .small{font-size:13px;color:#fecdd3}.board{width:min(100%,620px);aspect-ratio:1;margin:auto;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);border:2px solid #fb7185;border-radius:12px;overflow:hidden;box-shadow:0 0 28px #e11d4866}.cell{position:relative;display:flex;align-items:center;justify-content:center;border:1px solid #ffffff20;background:#160d17;text-align:center}.cell:nth-child(odd){background:#88133755}.cell-num{position:absolute;top:3px;left:4px;font-size:clamp(8px,2vw,12px);font-weight:800;color:#ffffffbb}.cell-icon{font-size:clamp(12px,3vw,20px)}.cell.start{background:#064e3b!important}.cell.end{background:#713f12!important}.cell.winner{background:#b45309!important}.tokens{position:absolute;bottom:2px;right:2px;display:flex;gap:1px}.token{width:clamp(13px,3.8vw,22px);height:clamp(13px,3.8vw,22px);border-radius:50%;display:grid;place-items:center;font-size:clamp(8px,2vw,12px);border:1px solid white;box-shadow:0 1px 5px #000}.status{display:flex;align-items:center;justify-content:space-between;gap:10px}.status strong{color:#fda4af}.die{font-size:26px;min-width:58px}.log{color:#fde68a;text-align:center;min-height:22px;font-size:14px}.players{display:flex;gap:8px;flex-wrap:wrap}.player{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;color:#ddd}.player.active{border-color:var(--rose);color:white;box-shadow:0 0 10px #e11d4866}.foot{text-align:center;color:#ffffff7a;font-size:11px;margin:14px}
+    @media(max-width:520px){body{padding:10px}.panel{padding:13px}.cell-num{top:2px;left:2px}.status{flex-wrap:wrap}.status button{flex:1}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header><h1>🐍 Ular Tangga Ekstrem</h1><p>JKT48 Edition · Siapa duluan sampai petak 100?</p></header>
+    <section id="setup" class="panel setup">
+      <div class="row"><label>Jumlah pemain<select id="count"><option value="1">1 pemain vs Bot</option><option value="2">2 pemain</option><option value="3">3 pemain</option></select></label><label>Nama kamu<input id="name1" maxlength="18" value="Member #1"></label></div>
+      <div class="row" id="otherNames"><label>Nama pemain 2<input id="name2" maxlength="18" value="Member #8"></label><label id="thirdWrap">Nama pemain 3<input id="name3" maxlength="18" value="Member #15"></label></div>
+      <button id="start">Mulai bermain</button>
+      <small style="color:#ffffff9c;text-align:center">Main lokal di perangkat ini. Dadu 6 memberi giliran ekstra.</small>
+    </section>
+    <section id="game" class="game panel">
+      <div class="toolbar"><div><b>🎲 Pertarungan JKT48</b><div class="small" id="turnLabel"></div></div><button id="restart" style="background:#ffffff20">Main lagi</button></div>
+      <div id="players" class="players"></div>
+      <div id="board" class="board" aria-label="Papan ular tangga"></div>
+      <div class="status"><span id="log" class="log">Giliranmu!</span><button id="roll" class="die">🎲</button></div>
+    </section>
+    <p class="foot">Tangga 🚀 naik · Ular 🐍 turun · Menang tepat di petak 100</p>
+  </main>
+<script>
+(() => {
+  const ladders={4:25,13:46,22:58,33:68,42:79,54:88,62:95};
+  const snakes={27:6,40:15,56:24,71:38,85:47,93:52,98:61};
+  const colors=['#f43f5e','#38bdf8','#fbbf24'];
+  const $=id=>document.getElementById(id);
+  let players=[],turn=0,busy=false,ended=false;
+  $('count').addEventListener('change',()=>{$('thirdWrap').style.display=$('count').value==='3'?'grid':'none';$('name2').value=$('count').value==='1'?'Bot Member #8':'Member #8'});
+  function makeBoard(){const board=$('board');board.innerHTML='';for(let r=9;r>=0;r--){for(let c=0;c<10;c++){const n=r%2===0?r*10+c+1:r*10+(9-c)+1;const cell=document.createElement('div');cell.className='cell'+(n===100?' winner':'')+(ladders[n]?' start':'')+(snakes[n]?' end':'');cell.id='cell-'+n;const num=document.createElement('span');num.className='cell-num';num.textContent=n;cell.append(num);const icon=document.createElement('span');icon.className='cell-icon';icon.textContent=n===100?'👑':ladders[n]?'🚀':snakes[n]?'🐍':'';cell.append(icon);const tokens=document.createElement('span');tokens.className='tokens';tokens.id='tokens-'+n;cell.append(tokens);board.append(cell)}}}
+  function render(){document.querySelectorAll('.tokens').forEach(el=>el.replaceChildren());players.forEach((p,i)=>{const chip=document.createElement('span');chip.className='token';chip.style.background=colors[i];chip.textContent=i+1;$('tokens-'+p.pos).append(chip)});$('players').replaceChildren();players.forEach((p,i)=>{const el=document.createElement('span');el.className='player'+(i===turn?' active':'');el.textContent=`${i===turn?'▶ ':''}${p.name}: petak ${p.pos}`;$('players').append(el)});$('turnLabel').textContent=ended?'Permainan selesai':`Giliran ${players[turn]?.name||''}`;$('roll').disabled=busy||ended||players[turn]?.bot;$('roll').textContent=busy?'…':'🎲'}
+  function say(text){$('log').textContent=text}
+  function start(){const count=Number($('count').value);players=[{name:$('name1').value.trim()||'Pemain 1',pos:1}];for(let i=1;i<count;i++)players.push({name:$('name'+(i+1)).value.trim()||`Pemain ${i+1}`,pos:1,bot:false});if(count===1){players.push({name:'Bot Member #8',pos:1,bot:true})}turn=0;busy=false;ended=false;makeBoard();$('setup').style.display='none';$('game').style.display='grid';say('Giliranmu! Lempar dadu.');render()}
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  async function roll(){if(busy||ended)return;const p=players[turn];if(p.bot)return;await playTurn()}
+  async function playTurn(){busy=true;render();await wait(300);const p=players[turn],dice=Math.floor(Math.random()*6)+1;$('roll').textContent=['⚀','⚁','⚂','⚃','⚄','⚅'][dice-1];say(`${p.name} mendapat angka ${dice}.`);await wait(450);let pos=p.pos;for(let i=0;i<dice;i++){if(pos===100)break;pos=pos===100?100:pos+1;if(pos>100)pos=100-(pos-100);p.pos=pos;render();await wait(120)}
+    if(ladders[p.pos]){const from=p.pos;p.pos=ladders[from];say(`🚀 Tangga! ${p.name} naik dari ${from} ke ${p.pos}.`);render();await wait(450)}else if(snakes[p.pos]){const from=p.pos;p.pos=snakes[from];say(`🐍 Ular! ${p.name} turun dari ${from} ke ${p.pos}.`);render();await wait(450)}
+    if(p.pos===100){ended=true;busy=false;say(`🏆 ${p.name} menang! Selamat!`);render();return}
+    if(dice!==6)turn=(turn+1)%players.length;else say(`🎉 Angka 6! ${p.name} mendapat giliran lagi.`);busy=false;render();if(players[turn].bot&&!ended){await wait(700);await playBot()}}
+  async function playBot(){if(busy||ended)return;busy=true;render();await wait(450);const p=players[turn],dice=Math.floor(Math.random()*6)+1;$('roll').textContent=['⚀','⚁','⚂','⚃','⚄','⚅'][dice-1];say(`${p.name} mendapat angka ${dice}.`);await wait(450);let pos=p.pos;for(let i=0;i<dice;i++){pos++;if(pos>100)pos=100-(pos-100);p.pos=pos;render();await wait(120)}if(ladders[p.pos]){const from=p.pos;p.pos=ladders[from];say(`🚀 Tangga! ${p.name} naik ke ${p.pos}.`);render();await wait(400)}else if(snakes[p.pos]){const from=p.pos;p.pos=snakes[from];say(`🐍 Ular! ${p.name} turun ke ${p.pos}.`);render();await wait(400)}if(p.pos===100){ended=true;busy=false;say(`🏆 ${p.name} menang!`);render();return}if(dice!==6)turn=(turn+1)%players.length;busy=false;render();if(players[turn].bot)await playBot()}
+  $('start').addEventListener('click',start);$('roll').addEventListener('click',roll);$('restart').addEventListener('click',()=>{$('game').style.display='none';$('setup').style.display='grid'});
+  $('count').dispatchEvent(new Event('change'));
+})();
+</script>
+</body>
+</html>
